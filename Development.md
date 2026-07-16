@@ -1,6 +1,6 @@
 # Development notes
 
-Working on claude-box from the maintainer's NixOS box (the agent's tmux/tool
+Working on agent-box from the maintainer's NixOS box (the agent's tmux/tool
 subshells), plus CI workflow tips.
 
 ## Tool-subshell environment

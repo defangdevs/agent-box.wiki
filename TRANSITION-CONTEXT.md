@@ -1,3 +1,5 @@
+> **Note (2026-07-16):** the project has been renamed **claude-box → agent-box** (issue 70): `services.agent-box`, `modules/agent-box.nix`, `agent-box-*` units. This page documents the July 2026 transition of the original box and deliberately keeps the pre-rename names and pinned revs it used at the time.
+
 # claude-box transition — continuity context
 
 Saved before the `nixos-rebuild switch` that migrates this live box onto the
