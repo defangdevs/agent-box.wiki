@@ -1,24 +1,13 @@
 # Development notes
 
-Working on agent-box from the maintainer's NixOS box (the agent's tmux/tool
-subshells), plus CI workflow tips.
+CI behavior when working on agent-box itself. Repo conventions — structure,
+build and test commands, commit style — live in `AGENTS.md` at the repo root,
+so this page does not repeat them.
 
-## Tool-subshell environment
-
-- `nix` and `git` aren't reliably on PATH in tool subshells. Prefix commands with:
-  ```bash
-  export PATH=/home/claude/.nix-profile/bin:/run/current-system/sw/bin:$PATH
-  ```
-- `nix` needs the experimental flags:
-  `--extra-experimental-features nix-command --extra-experimental-features flakes`.
-- Git identity isn't configured globally — pass it per-commit via env to match the
-  existing author (do NOT edit git config):
-  ```bash
-  GIT_AUTHOR_NAME=defangdevs GIT_AUTHOR_EMAIL=defangdevs@users.noreply.github.com \
-  GIT_COMMITTER_NAME=defangdevs GIT_COMMITTER_EMAIL=defangdevs@users.noreply.github.com \
-  git commit ...
-  ```
-- `gh` is authenticated and pushes as `defangdevs`. `awk` / `python3` aren't installed.
+Host-specific setup is deliberately absent. How a given box puts tools on
+`PATH`, sets a git identity or stores a `gh` token is a property of that box,
+not of the template, so it belongs in that host's own config repo (for the
+maintainer's box, a private one).
 
 ## CI
 
@@ -28,3 +17,6 @@ subshells), plus CI workflow tips.
   skip it.
 - The landing page (`docs/`) publishes via GitHub Pages **branch source**, not a
   workflow — a push to `master` that touches `docs/` deploys on its own.
+- `modules/agent-box.nix` is generated. After you edit `modules/agent-box.nix.in`
+  or `modules/src/`, run `nix run .#assemble` and commit the result, or the
+  `module-generated-up-to-date` check fails on drift.

@@ -1,5 +1,9 @@
 Welcome to the agent-box wiki!
 
+This wiki holds the docs that outlive any single change: the design rules behind
+the module, and notes for people hacking on agent-box itself. Repo conventions
+live in `AGENTS.md` at the repo root.
+
 ## Design
 
 How the pieces are meant to be used:
@@ -11,9 +15,14 @@ How the pieces are meant to be used:
 
 Notes for people hacking on agent-box itself (not needed to *use* the template):
 
-- **[TRANSITION-CONTEXT](TRANSITION-CONTEXT)** — plan for migrating the maintainer's own box onto the published module (pin, `/etc/nixos/configuration.nix` edits, reconnect, rollback).
-- **[Development](Development)** — working on agent-box from the box: tool-subshell env quirks + CI workflow tips.
+- **[Development](Development)** — CI behavior and the generated-module check.
 
-Live, in-flight state (unresolved work) is kept in a local, un-committed
-`SESSION-CONTINUITY.md` on the maintainer's box, not here — it goes stale too fast
-to be worth publishing.
+## What is NOT here
+
+- **Host-specific config** — `PATH`, git identity, token paths, Caddy vhosts, and
+  the migration history of one box. These describe a deployment, not the
+  template, so they belong to that host's own config repo. The maintainer's box
+  keeps them in a private repo.
+- **Live, in-flight state** — unresolved work stays in a local, un-committed
+  `SESSION-CONTINUITY.md` on the maintainer's box. It goes stale too fast to be
+  worth publishing.
