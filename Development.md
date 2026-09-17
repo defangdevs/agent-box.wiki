@@ -55,3 +55,52 @@ process and waits for the old process group to disappear before supplying
 synthetic state. Keeping the session present prevents the supervisor from
 respawning it early. The test then kills the pane and checks the real
 supervisor's next command, preserving both rotation hops and all notice cases.
+
+
+## SonarQube static analysis
+
+Introduced by [PR #728](https://github.com/defangdevs/agent-box/pull/728);
+activation is pending project and repository credential configuration.
+
+`.github/workflows/sonarqube.yml` runs separately from the Nix/VM workflow on
+pushes to `master`, same-repository pull requests, and manual dispatch. It has
+no path filter, so changes to analysis settings and any supported source file
+are analyzed. Fork pull requests and Dependabot runs skip the job because they
+cannot use the repository scan secret. Do not use `pull_request_target` to
+bypass that boundary.
+
+Before enabling the workflow, import this repository into SonarQube Cloud (the
+default) or create a project on an existing SonarQube Server accessible to
+GitHub-hosted runners. Set its main branch to `master`. For Cloud, disable
+Automatic Analysis in the project's Administration > Analysis Method so CI
+owns analysis. Use a plan/edition that supports pull-request analysis.
+
+Configure these in the repository's
+[Actions secrets and variables](https://github.com/defangdevs/agent-box/settings/secrets/actions):
+
+- Secret `SONAR_TOKEN`: a token with Execute Analysis permission for the project.
+- Variable `SONAR_PROJECT_KEY`: the project's actual key from SonarQube.
+- Variable `SONAR_ORGANIZATION`: the organization key, required for Cloud;
+  leave it empty for Server.
+- Variable `SONAR_HOST_URL`: optional; defaults to `https://sonarcloud.io`.
+  Set this to the existing Server URL when using SonarQube Server.
+
+Run the workflow on `master` first to establish the baseline before reviewing
+PR results. Missing configuration fails explicitly. The scan waits up to five
+minutes for the quality gate; a failed gate, timeout, or scanner error fails
+`SonarQube analysis`. This is separate from `Validate module & VM`; adding a
+workflow does not change GitHub branch protection. Only require the analysis
+check after configuration and the baseline scan succeed, accounting for the
+fork/Dependabot skip policy.
+
+`sonar-project.properties` separates maintained source from tests and excludes
+the assembled Nix module, vendored code, generated Azure ARM JSON, and rendered
+test snapshots. The extensionless `bin/agentbox` is included as Python.
+Analysis covers languages supported by the configured SonarQube service;
+existing Nix checks and VM tests remain necessary. This integration does not
+generate test coverage reports, so choose the project's quality gate with that
+in mind rather than treating the scan as coverage validation.
+
+The scanner action is pinned to an immutable release commit. See the
+[official action](https://github.com/SonarSource/sonarqube-scan-action) for its
+configuration and supported scanners.
