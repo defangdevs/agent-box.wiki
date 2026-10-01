@@ -14,6 +14,9 @@ How the pieces are meant to be used:
 - **[Webhook-routing](Webhook-routing)** - named standing watches, event/profile
   routing, overlap precedence, and declared policy.
 
+- **[Web-authentication](Web-authentication)** - shared login cookies, Basic
+  challenges, cross-site returns, and CSRF protection.
+
 ## Maintainer docs
 
 Notes for people hacking on agent-box itself (not needed to *use* the template):
