@@ -1,10 +1,13 @@
 # IP certificates
 
 Azure Stations use their static public IPv4 address as the primary HTTPS
-address. A DNS alias under sslip.io or a compatible suffix is optional.
-The alias redirects to the IP URL, and Caddy requests an alias certificate
-only on the first TLS handshake for that name. Leaving `sslipDomain` empty
-configures no alias and spends no shared registered-domain certificate quota.
+address. The existing `sslipDomain` parameter accepts a custom DNS suffix
+(issue #647), including `defangstation.com` for Defang Station's
+`*.defangstation.com` names. Set `sslipDomain` to `defangstation.com` without
+the `*.` prefix to create `<dashed-ip>.defangstation.com`. The alias redirects
+to the IP URL, and Caddy requests an alias certificate only on the first TLS
+handshake for that name. Leaving `sslipDomain` empty configures no alias and
+spends no shared registered-domain certificate quota.
 
 The IP site has its own Caddy TLS policy: Let's Encrypt's `shortlived` ACME
 profile, with TLS-ALPN-01 on port 443. Caddy 2.11.4 includes acmez 3.1.6,
