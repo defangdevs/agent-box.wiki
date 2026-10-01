@@ -16,6 +16,8 @@ How the pieces are meant to be used:
 
 - **[Web-authentication](Web-authentication)** - shared login cookies, Basic
   challenges, cross-site returns, and CSRF protection.
+- **[IP-certificates](IP-certificates)** - direct IPv4 URLs, optional DNS aliases,
+  and Caddy's short-lived certificate renewal.
 
 ## Maintainer docs
 
