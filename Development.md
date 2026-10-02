@@ -9,6 +9,21 @@ Host-specific setup is deliberately absent. How a given box puts tools on
 not of the template, so it belongs in that host's own config repo (for the
 maintainer's box, a private one).
 
+## Source checkout and GitHub fork (#242, #785)
+
+The box's update source tree is root-owned. On NixOS with self-update enabled,
+one agent user also gets a checkout parked at the exact running revision. That
+checkout lets an agent inspect the code and iterate locally without letting an
+agent-writable tree become the root build input. The native backend has not yet
+gained that agent-owned checkout; it still has the root-owned update tree.
+
+Creating a fork in the user's GitHub account is a separate decision. Since
+[PR #785](https://github.com/defangdevs/agent-box/pull/785), NixOS defaults
+`selfUpdate.checkout.fork` to false; native also creates no fork by default.
+An operator who wants the NixOS checkout bootstrap to create a `fork` remote
+can set that option to true. Existing fork remotes are not deleted when the
+default changes.
+
 ## CI
 
 - Watch runs in the FOREGROUND: `gh run watch <id> --exit-status`. Don't background a
