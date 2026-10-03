@@ -8,15 +8,22 @@ and downloads route for that user use the same cookie. A working root page
 therefore does not establish that a different user's route has a valid cookie
 or that a typed Basic password is correct.
 
-The cookie has `Path=/`, `Secure`, `HttpOnly`, and `SameSite=Lax`. Lax lets a
-browser send it on a top-level navigation back from another site. Strict
-withholds it on a fresh cross-site navigation, causing an unnecessary Basic
-challenge even when the user has signed in. Lax still withholds the cookie
-from cross-site POSTs. The settings daemon separately checks the origin of
-every state-changing POST because browsers can send cached Basic credentials
-on those requests; cookie SameSite does not protect Basic auth. The portal
-handoff session cookie is also Lax so it survives the cross-site redirect
-after the portal POST.
+The cookie has `Path=/`, `Secure`, `HttpOnly`, and `SameSite=Lax`, and it has
+no `Domain` attribute. The `__Host-` prefix makes browsers enforce `Secure`,
+`Path=/`, and the absence of `Domain`, so the cookie is sent only to the exact
+box hostname that set it. This is a security boundary: unrelated boxes share
+parent suffixes such as `ip.sslip.io` and `ip.domainstation.com`, and an auth
+cookie scoped to one of those parents would reach sibling boxes.
+
+Lax lets a browser send the cookie on a top-level navigation back from another
+site. Strict withholds it on a fresh cross-site navigation, causing an
+unnecessary Basic challenge even when the user has signed in. Lax still
+withholds the cookie from cross-site POSTs. The settings daemon separately
+checks the origin of every state-changing POST because browsers can send
+cached Basic credentials on those requests; cookie SameSite does not protect
+Basic auth. The portal handoff session cookie uses the same `__Host-`,
+`Path=/`, `Secure`, and no-`Domain` contract, and is also Lax so it survives
+the cross-site redirect after the portal POST.
 
 `basic_auth` returns a 401 challenge with no body or Content-Type. With the
 site's `X-Content-Type-Options: nosniff`, a browser may offer that response
@@ -34,4 +41,5 @@ See [issue #746](https://github.com/defangdevs/agent-box/issues/746) for the
 download symptom, [issue #117](https://github.com/defangdevs/agent-box/issues/117)
 for the settings POST origin check, and
 [issue #771](https://github.com/defangdevs/agent-box/issues/771) for the
-remaining browser Back investigation.
+remaining browser Back investigation. [Issue #813](https://github.com/defangdevs/agent-box/issues/813)
+records the host-only cookie regression checks.
