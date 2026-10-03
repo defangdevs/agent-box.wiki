@@ -72,6 +72,17 @@ env, persisted and RAM-only). The RAM-only half buys a shorter secret
 backups, and they die on reboot or Spot interruption. It buys no
 confidentiality from a sibling session, because of the two facts above.
 
+The personal WhatsApp bridge follows the same rule
+([#786](https://github.com/defangdevs/agent-box/issues/786)). One linked
+device and its keys belong to the Linux user. The bridge runs under that
+user's agent-box supervisor, while a session's WhatsApp switch controls
+whether that session is offered as a message target. The switch is an
+explicit routing choice for the owner, not a credential or memory boundary:
+sibling sessions under the same user can read the bridge's files. A separate
+user is needed when linked accounts or chat history must be kept apart.
+WhatsApp's end-to-end encryption protects the chat in transit; delivery
+also writes message text to the box's private state directory.
+
 ## Consequences
 
 - Most boxes want few users and many sessions. `claude` and `codex` as
