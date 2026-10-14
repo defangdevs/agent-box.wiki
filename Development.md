@@ -38,14 +38,25 @@ default changes.
 
 ## Validation scheduling and timing (#519)
 
-Implemented in [PR #671](https://github.com/defangdevs/agent-box/pull/671),
-which records baseline measurements, validation runs and the compute tradeoff.
+Implemented in [PR #671](https://github.com/defangdevs/agent-box/pull/671) and
+rebalanced in [PR #861](https://github.com/defangdevs/agent-box/pull/861),
+which record baseline measurements, validation runs and the compute tradeoff.
 
-CI runs native checks alongside four VM lanes on standard runners. Each VM
+CI runs native checks alongside five VM lanes on standard runners. Each VM
 lane prepares only its own drivers before executing one test at a time, so
-at most four VM tests run per workflow run. A test can start multiple guest machines.
+at most five VM tests run per workflow run. A test can start multiple guest machines.
 The extra runners reduce the critical path at the cost of more total runner
 minutes; do not compare only the fastest job or silently raise VM concurrency.
+
+The long session test evaluates as two independent checks from the same
+`tests/sessions.nix`: `sessions` covers harness, CLI and registry-race behavior,
+while `sessions-lifecycle` covers state, profiles, parking and crashes. They
+share the exact guest definition in `tests/sessions-common.nix`, so only the
+test scripts and guest boots are duplicated. The short `session-limit` test
+runs serially in the webhook lane's existing slack rather than paying for a
+sixth checkout and driver-preparation job. In PR #861 this changed the measured
+critical path from 10:50 to 8:33, while summed non-gate runner time moved from
+35:44 to 37:37. The unchanged browser lane became the bottleneck at 8:27.
 
 `Validate module & VM` is the final gate. It runs even when a dependency fails
 and succeeds only if native validation and every VM lane succeeded. The
