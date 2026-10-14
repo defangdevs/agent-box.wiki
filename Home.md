@@ -10,6 +10,8 @@ How the pieces are meant to be used:
 
 - **[Users-vs-Sessions](Users-vs-Sessions)** — when to add a Linux user and
   when to add a session, and why a session is not a security boundary.
+- **[Conversation-Routing](Conversation-Routing)** - how entry points map to
+  durable logical conversations and disposable native harness runtimes.
 
 - **[Webhook-routing](Webhook-routing)** - named standing watches, event/profile
   routing, overlap precedence, and declared policy.
