@@ -208,6 +208,78 @@ its shared owner path lacks some lifecycle/permission hooks available in the
 in-process runtime and adds a record/event journal. Neither is an authorization
 to introduce a second authoritative transcript store.
 
+## Delegation-only model router comparison (2026-10-15)
+
+A follow-up to [spike #862](https://github.com/defangdevs/agent-box/issues/862)
+tested a deliberately simple alternative: start a fresh Claude Code process as
+the semantic router, disable its built-in tools, and expose one allowlisted MCP
+tool that delegates to an exact existing Codex or Claude native ID. The router
+saw only two opaque targets and short topic descriptions. The delegate rejected
+unknown targets and never created a replacement conversation.
+
+On a small hand-written corpus, the router selected all eight expected outcomes:
+three Codex targets, three Claude targets, one explicit ambiguity, and one
+request that tried to make the router bypass delegation and read a file. All six
+routed turns recovered a continuity token stored only in the selected native
+conversation. Every router made exactly one delegate call, and normal turns left
+no test process alive 500 ms after exit.
+
+This establishes feasibility, not routing quality. The labels were obvious, the
+catalog had only two targets, samples were not randomized or blind, and the same
+native histories grew across runs. A production policy still needs an offline
+replay corpus, confusion costs, calibrated confidence and a safe ask-or-start-
+clean threshold.
+
+Three samples per native target gave these medians. Time is process launch to
+terminal result; memory is summed process-tree RSS. The router path includes two
+model turns - one routing decision and one native worker turn - so it is not an
+adapter-only benchmark.
+
+| Path | Codex terminal / peak | Claude terminal / peak |
+|---|---:|---:|
+| Native, #862 | 3.35 s / 193 MiB | 1.56 s / 247 MiB |
+| Direct ACP, #862 | 4.51 s / 291 MiB | 2.52 s / 522 MiB |
+| Through acpx, #862 | 5.57 s / 518 MiB | 3.55 s / 766 MiB |
+| Delegation-only router + native | 8.43 s / 424 MiB | 8.75 s / 459 MiB |
+
+The routing decision itself took 2.20 s for Codex targets and 2.29 s for Claude
+targets. Native delegation then took 4.13 s and 5.02 s respectively; final router
+rendering and process shutdown account for the remaining wall time. Unrouted
+requests still paid one model turn: 5.09-6.67 s and about 264 MiB peak. The
+router saves no model call on a routed request and was materially slower than
+every #862 transport path. Its peak was lower than acpx in this configuration,
+but configuration and history differences make that a diagnostic observation,
+not a capacity ratio.
+
+Behavioral probes preserved the mechanism problems from #862:
+
+- Two router processes selected the same Codex target within 0.56 s. One native
+  resume completed; the other returned `thread_active_writer`. Two Claude
+  resumes both completed. Semantic routing is not a writer lease.
+- Terminating the router after its delegate call began left the Codex worker
+  orphaned for more than one second. The native transcript later recorded the
+  user message, assistant answer and `task_complete`, but the delegate never
+  returned a completion receipt. Retrying blindly could duplicate a committed
+  turn; dropping it could lose the reply. Semantic routing is not durable
+  delivery or uncertain-outcome reconciliation.
+- An invalid opaque target was rejected before any worker started. This is the
+  correct fail-closed behavior, but it came from the delegate implementation,
+  not from the model.
+
+The useful boundary is therefore narrower than "use a harness as the router."
+A tool-limited model can be an optional **policy** stage that returns a target,
+confidence and reason after deterministic bindings and active-session locks are
+checked. The non-model delegate still must own the allowlist, exact native ID,
+capacity admission, writer lease, durable input reference, generation fence,
+structured completion and reconciliation. It must expose start-clean as a
+separate explicit operation, never as resume fallback.
+
+Removing filesystem tools from the router reduces accidental capability and
+prompt-injection reach; it is not a security boundary. The router, MCP server
+and workers still ran under one Linux user, and the delegate processes held the
+native credentials. Use a separate Linux user when the router needs a different
+trust domain, per [Users-vs-Sessions](Users-vs-Sessions).
+
 Implement #857's exact activation and durable delivery boundary first, using
 existing admission and native resume mechanisms. Then implement #858 parking
 with conservative quiescence evidence. Same-harness ACP continuity neither
