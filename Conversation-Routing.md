@@ -105,6 +105,114 @@ Linux user shares that user's trust domain, as documented in
 Use those projects as design inputs or narrow components. Do not adopt a second
 agent runtime merely to gain routing.
 
+## ACP/acpx compatibility findings (2026-10-15)
+
+[Spike #862](https://github.com/defangdevs/agent-box/issues/862) tested native
+Codex 0.162.1 and Claude Code 2.1.296, current Codex ACP 2.2.2 and Claude ACP
+0.91.0, acpx 0.19.5, and OpenCode 1.19.0. The issue holds the capability
+matrix, exact source/package pins, probe evidence, measurements and driver
+contract. These are versioned observations, not promises about all adapters.
+
+**Keep narrow native drivers for the next activation slice.** ACP is a viable
+optional transport; it does not replace Agentbox's identity, admission,
+durable-ingress or parking policy. acpx can run independently of OpenClaw,
+but its ordinary CLI reconnect behavior is unsuitable as the authority for an
+exact cold target.
+
+### What worked
+
+Native-created Codex and Claude conversations survived complete process
+shutdown and resumed through ACP under the original native IDs. Both returned
+synthetic continuity tokens without transcript conversion. Native resume after
+ACP writes also worked. acpx explicitly attached to those native IDs and
+returned the tokens after each owner's complete shutdown. Its local record ID
+is distinct from the provider/native ID; neither a cwd/name lookup nor an acpx
+record ID is a replacement for Agentbox's logical conversation ID.
+
+OpenCode's native HTTP server created a session which a fresh built-in ACP
+process subsequently loaded under the same ID. This was an empty-session
+lifecycle probe; authenticated OpenCode model continuity remains untested.
+
+No per-conversation daemon had to remain resident. On one 2-CPU aarch64 host,
+three process-cold samples per path gave these median resident idle process-tree
+RSS values:
+
+| Path | Codex | Claude |
+|---|---:|---:|
+| Native | 193 MiB | 226 MiB |
+| Direct ACP | 291 MiB | 381 MiB |
+| Through acpx | 400 MiB | 492 MiB |
+
+After teardown, each test tree had zero live processes. RSS is not PSS or
+host-wide memory savings, and the Claude native/SDK configurations differed.
+The issue gives peaks, first-output/terminal latency, sample ranges and all
+limitations. acpx defaults to a 300-second idle owner TTL; setting TTL to zero
+keeps the owner alive indefinitely. The probe used two seconds and observed
+natural owner/adapter exit.
+
+### Boundaries Agentbox still must enforce
+
+- **Durable ingress:** acpx acknowledged a queued synthetic follow-up, then
+  lost it when its owner was killed. Its in-memory queue is not the channel's
+  durable spool. Queue acceptance, native prompt start and terminal completion
+  are separate acknowledgements. A request ID does not make retries exactly
+  once; uncertain delivery requires reconciliation.
+- **Exact resume:** ordinary acpx CLI reconnect created a fresh provider
+  session after the synthetic provider's saved ID disappeared. The shared
+  runtime API instead returned `SESSION_RESUME_REQUIRED`. Both its shared
+  runtime and persistent in-process runtime select same-session-only behavior
+  in the inspected source. Any integration must explicitly choose and test
+  that behavior; activation must never fall back to creation.
+- **Writer ownership:** current Codex rejected a second adapter's resume with
+  `thread_active_writer`. Two Claude adapters resumed the same native UUID
+  and both completed turns. Agentbox needs its own per-target lease and
+  generation fencing across channels and cooperating clients.
+- **Prompt serialization:** acpx serialized real follow-ups for both harnesses
+  and allowed a queued turn to complete after cancelling the active turn.
+  Overlapping direct ACP prompts are not a portable queue contract. Claude
+  advertises an extension; the Codex negative probe left the first request
+  unanswered while completing the second.
+- **Native permissions:** client-side deny policies apply to permission
+  requests that reach the client. The Codex adapter's default Auto review mode
+  approved a disposable write internally. Explicit read-only mode requested
+  client permission and honored denial; Claude honored denial too. Select and
+  validate native modes before submitting work. An `end_turn` result can
+  describe a denied operation, and CLI exit zero can accompany cancellation.
+- **Quiescence:** prompt completion does not prove no background work, goal,
+  permission request, lease, subscription or inbound delivery remains. Unknown
+  state stays active. Remote-Control Codex remains excluded from automatic
+  parking until app-owned tasks can be accounted for.
+
+### Protocol and driver shape
+
+The [current ACP v1 session setup](https://agentclientprotocol.com/protocol/v1/session-setup)
+includes capability-gated `session/load` with replay, `session/resume` without
+replay, and `session/close`. Resume is no longer merely a draft-method
+assumption. [Fork is an RFD](https://agentclientprotocol.com/rfds/session-fork),
+and [ACP v2 is draft](https://agentclientprotocol.com/protocol/v2/overview).
+Negotiate capabilities rather than inferring them from the harness name.
+
+A minimal driver exposes capabilities, exact activation, serialized submit
+with structured events, cancellation, quiescence inspection and parking.
+Creation and fork are separate explicit operations. Persist native ID, state
+root, cwd, profile and generation alongside the logical conversation. Missing
+resume, writer conflict or capacity refusal keeps delivery bound to that exact
+target. ACP load may substitute for resume when supported, but replay must not
+be delivered as fresh channel output.
+
+Current codex-acp wraps App Server, unlike the deprecated adapter that embedded
+an older Codex core. It exposes more than basic chat, including fork and
+adapter-specific extensions, but portable ACP still does not preserve the full
+native App Server control surface. acpx's `acpx/runtime` exports are embeddable;
+its shared owner path lacks some lifecycle/permission hooks available in the
+in-process runtime and adds a record/event journal. Neither is an authorization
+to introduce a second authoritative transcript store.
+
+Implement #857's exact activation and durable delivery boundary first, using
+existing admission and native resume mechanisms. Then implement #858 parking
+with conservative quiescence evidence. Same-harness ACP continuity neither
+requires nor proves #744's cross-harness transcript conversion.
+
 ## Tracked implementation
 
 - [agent-box #857](https://github.com/defangdevs/agent-box/issues/857) - activate
