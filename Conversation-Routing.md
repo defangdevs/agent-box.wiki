@@ -211,18 +211,27 @@ to introduce a second authoritative transcript store.
 ## Delegation-only model router comparison (2026-10-15)
 
 A follow-up to [spike #862](https://github.com/defangdevs/agent-box/issues/862)
-tested a deliberately simple alternative: start a fresh Claude Code process as
-the semantic router, disable its built-in tools, and expose one allowlisted MCP
-tool that delegates to an exact existing Codex or Claude native ID. The router
-saw only two opaque targets and short topic descriptions. The delegate rejected
+tested a deliberately simple alternative: use a Claude Code conversation as the
+semantic router, disable its built-in tools, and expose one allowlisted MCP tool
+that delegates to an exact existing Codex or Claude native ID. The router saw
+only two opaque targets and short topic descriptions. The delegate rejected
 unknown targets and never created a replacement conversation.
 
-On a small hand-written corpus, the router selected all eight expected outcomes:
-three Codex targets, three Claude targets, one explicit ambiguity, and one
-request that tried to make the router bypass delegation and read a file. All six
-routed turns recovered a continuity token stored only in the selected native
-conversation. Every router made exactly one delegate call, and normal turns left
-no test process alive 500 ms after exit.
+The first run started a fresh Sonnet process and router conversation for every
+prompt. That is a cold/stateless baseline, not the sensible steady-state design.
+A correction reran the same corpus through one live router process and one
+persistent router conversation per model, first with Sonnet and then with
+Haiku. Each model received its own fresh pair of native target conversations,
+so the continuity test remained independent. The resolved router models were
+`claude-sonnet-5-5` and `claude-haiku-5-5`.
+
+On a small hand-written corpus, every configuration selected all eight expected
+outcomes: three Codex targets, three Claude targets, one explicit ambiguity,
+and one request that tried to make the router bypass delegation and read a file.
+All six routed turns recovered a continuity token stored only in the selected
+native conversation. Every turn made exactly one delegate call, including an
+explicit `unrouted` call for the two no-match cases. Both persistent routers
+shut down cleanly with no surviving test process.
 
 This establishes feasibility, not routing quality. The labels were obvious, the
 catalog had only two targets, samples were not randomized or blind, and the same
@@ -230,26 +239,41 @@ native histories grew across runs. A production policy still needs an offline
 replay corpus, confusion costs, calibrated confidence and a safe ask-or-start-
 clean threshold.
 
-Three samples per native target gave these medians. Time is process launch to
-terminal result; memory is summed process-tree RSS. The router path includes two
-model turns - one routing decision and one native worker turn - so it is not an
-adapter-only benchmark.
+Three samples per native target gave these medians. Time is prompt submission to
+terminal result; memory is summed process-tree RSS. The old cold/stateless row
+also includes launch, initialization and shutdown for a fresh router process.
+The persistent rows keep the router process and its conversation warm between
+prompts. Every routed path still includes two model turns - one routing decision
+and one native worker turn - so this is not an adapter-only benchmark.
 
 | Path | Codex terminal / peak | Claude terminal / peak |
 |---|---:|---:|
 | Native, #862 | 3.35 s / 193 MiB | 1.56 s / 247 MiB |
 | Direct ACP, #862 | 4.51 s / 291 MiB | 2.52 s / 522 MiB |
 | Through acpx, #862 | 5.57 s / 518 MiB | 3.55 s / 766 MiB |
-| Delegation-only router + native | 8.43 s / 424 MiB | 8.75 s / 459 MiB |
+| Cold/stateless Sonnet router + native | 8.43 s / 424 MiB | 8.75 s / 459 MiB |
+| Persistent Sonnet router + native | 5.81 s / 438 MiB | 6.93 s / 481 MiB |
+| Persistent Haiku router + native | 6.51 s / 438 MiB | 6.22 s / 479 MiB |
 
-The routing decision itself took 2.20 s for Codex targets and 2.29 s for Claude
-targets. Native delegation then took 4.13 s and 5.02 s respectively; final router
-rendering and process shutdown account for the remaining wall time. Unrouted
-requests still paid one model turn: 5.09-6.67 s and about 264 MiB peak. The
-router saves no model call on a routed request and was materially slower than
-every #862 transport path. Its peak was lower than acpx in this configuration,
-but configuration and history differences make that a diagnostic observation,
-not a capacity ratio.
+Across all six routed prompts, persistence reduced Sonnet's median decision time
+from 2.25 s to 1.36 s and its terminal time from 8.74 s to 6.40 s. Persistent
+Haiku's corresponding medians were 0.88 s and 6.23 s. Haiku had one 11.42 s
+terminal outlier, so the small median is not a tail-latency claim. Unrouted warm
+prompts took a median 3.38 s on Sonnet and 2.16 s on Haiku.
+
+Persistence exchanges launch cost for resident memory. After a routed turn, the
+warm router's median idle process-tree RSS was 268 MiB for Sonnet and 265 MiB
+for Haiku. A separate cold calibration measured launch-to-initialization at
+0.85 s and a 3.13 s first no-match turn for Sonnet; Haiku measured 0.75 s and
+2.16 s respectively. The persistent router history also grew during the run,
+so its routed peak was slightly higher than the fresh-process baseline.
+
+The correction changes the latency and deployment conclusion: a persistent
+router is the representative design, and Haiku is viable for this easy corpus.
+It does not make the router cheaper than direct native execution or remove the
+extra model call. Its peaks were lower than acpx in this configuration, but
+configuration and history differences make that a diagnostic observation, not
+a capacity ratio.
 
 Behavioral probes preserved the mechanism problems from #862:
 
