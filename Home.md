@@ -12,6 +12,8 @@ How the pieces are meant to be used:
   when to add a session, and why a session is not a security boundary.
 - **[Conversation-Routing](Conversation-Routing)** - how entry points map to
   durable logical conversations and disposable native harness runtimes.
+- **[Buzz-Remote-ACP](Buzz-Remote-ACP)** - Buzz-owned session routing with
+  Agentbox as remote native-harness compute; transport proof and launch boundary.
 
 - **[Webhook-routing](Webhook-routing)** - named standing watches, event/profile
   routing, overlap precedence, and declared policy.
