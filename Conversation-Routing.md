@@ -49,7 +49,15 @@ the exact stopped session through the ordinary capacity gate, and the supervisor
 resumes its native identifier. Admission failure leaves the message queued on
 that same target.
 
-Automatic parking is safe only when quiescence is proven conservatively:
+Parking is demand-driven, not an idle reaper. A completed session remains
+resident while capacity is free. When a standing-webhook dispatch or exact
+WhatsApp target activation needs a worker slot and the shared session limit is
+full, admission may park one eligible resident runtime and immediately retry
+the same admission. The idle grace controls eligibility; it is not a timer that
+parks sessions on its own.
+
+Capacity-pressure parking is safe only when quiescence is proven
+conservatively:
 
 - the native transcript says the current turn completed;
 - no unresolved assignment lease exists;
@@ -63,9 +71,36 @@ and Codex rollout files carry a `task_complete` event that can provide the
 parallel predicate. Remote-Control Codex is excluded until one daemon's
 relationship to app-owned tasks can be proven.
 
-The park operation and inbound delivery race need one invariant: either delivery
-prevents parking, or it remains durable and reactivates the cold target. Neither
-outcome may create a second conversation.
+Shell, ephemeral, crashed, webhook-origin and Remote-Control Codex sessions are
+not candidates. A session with an unresolved lease, a live session webhook
+subscription or a selected pending WhatsApp delivery also remains resident.
+The webhook exclusion is intentional until
+[local-channels#60](https://github.com/defangdevs/local-channels/issues/60)
+makes accepted peer delivery durable.
+
+The stable Agentbox session name is the routing identity. Its per-session state
+records the harness launch ID and the exact current native Claude/Codex ID;
+Claude rotation records and Codex rollout launch markers keep that mapping
+current. Parking marks the existing registry entry stopped, records a unique
+hibernation generation, and removes only its tmux runtime. Activation clears
+that state through the shared capacity gate and resumes the recorded native
+conversation. Missing exact-resume evidence fails closed; it never falls back
+to a new conversation.
+
+Selection and mutation are fenced separately. Transcript and routing evidence
+is hashed while selecting the oldest eligible runtime, revalidated under the
+registry lock, and checked again before and after the pane is terminated. If a
+delivery or explicit activation races with parking, its generation change wins:
+the stopped marker is cleared and the supervisor resumes the same target. If a
+different slot becomes free first, the parking transition is rolled back and no
+runtime is terminated.
+
+This first implementation is tracked by
+[agent-box#858](https://github.com/defangdevs/agent-box/issues/858). It supports
+native Claude and non-Remote-Control Codex conversations. The park operation and
+inbound delivery race have one invariant: either delivery prevents parking, or
+it remains durable and reactivates the cold target. Neither outcome may create a
+second conversation.
 
 ## State and ownership
 
