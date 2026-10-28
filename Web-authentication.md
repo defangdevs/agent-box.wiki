@@ -43,3 +43,21 @@ for the settings POST origin check, and
 [issue #771](https://github.com/defangdevs/agent-box/issues/771) for the
 remaining browser Back investigation. [Issue #813](https://github.com/defangdevs/agent-box/issues/813)
 records the host-only cookie regression checks.
+
+## Frontend response identifiers
+
+The managed Caddy routes remove `Server` and `Via` response headers, including
+headers supplied by an upstream. HTTP redirects are explicit: Caddy's automatic
+redirects bypass site header handlers, so `auto_https disable_redirects` and a
+catch-all HTTP redirect preserve HTTPS upgrades without that disclosure. An
+unmatched HTTPS Host gets a sanitized 404. Named sites, including imported
+`~/sites` virtual hosts, take precedence over the fallback routes; those custom
+sites own their HTTPS response headers.
+
+Error chains need their own deletion handler: removing a header from the normal
+route does not cover an upstream failure handled by Caddy. Keep these deferred
+header deletions separate from the immediate management security headers, or
+they can overwrite the downloads route's stricter CSP. The
+`caddy-server-header` native check requests both backend renders and verifies
+redirects, auth challenges, upstream responses, errors and download restrictions.
+See [issue #962](https://github.com/defangdevs/agent-box/issues/962).
