@@ -35,3 +35,38 @@ then valid box-wide hook profile, then the default agent. A missing profile
 is reported and falls back; it does not drop deliveries. Settings previews
 and profile-usage reporting resolve by both topic and name, using the same
 wrapper as actual launches.
+
+
+## Acceptance acknowledgments
+
+Proposed in [agent-box #978](https://github.com/defangdevs/agent-box/pull/978)
+and [local-channels #112](https://github.com/defangdevs/local-channels/pull/112).
+
+Put the pickup acknowledgment in deterministic delivery logic and the outcome
+reply in the worker prompt. Receipt into the ingress spool means the box has
+retained an event; it does not mean a worker has taken it. The acceptance point
+is a successful spawn command or a successful last-inch delivery to a session
+with a positive include claim. An offline inbox, broad observer, failed queue
+call, or deferred/failed spawn is not an acknowledgment point. A reaction means
+dispatch accepted the work, not that the model has started or finished it.
+
+`LOCAL_WEBHOOK_ACK_CMD` names one executable, with no shell parsing. The adapter
+receives `{ "envelope": <verified source envelope>, "target": <session key or
+"dispatch"> }` as JSON on stdin. Every coalesced batch item keeps its own
+envelope, including through recovery. The optional hook has a ten-second bound;
+failure is logged and cannot retry already accepted work. There is no separate
+durable reaction retry queue. Configure receiver and session-peer processes;
+older peers continue delivering without running the new hook.
+
+The adapter owns credentials, source-specific target validation and remote
+idempotence. The proposed agent-box adapter uses GitHub's per-account/target
+reaction uniqueness for `eyes`, deriving API paths from validated IDs rather
+than payload URLs. A submitted review is acknowledged on its own inline
+comments, since GitHub has no review-summary reaction endpoint.
+
+The hook is source-neutral; the first adapter is GitHub-only. local-slack
+already supports a configured intake acknowledgment when a mention or ready
+reaction asks for work. Moving that signal to worker acceptance later requires
+a Slack adapter using channel/timestamp identity and bot credentials, with
+`already_reacted` treated as success and coordination with the existing intake
+reaction. Preserve Slack's write policy and thread context for outcome replies.
