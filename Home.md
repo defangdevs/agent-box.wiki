@@ -12,6 +12,9 @@ How the pieces are meant to be used:
   when to add a session, and why a session is not a security boundary.
 - **[Conversation-Routing](Conversation-Routing)** - how entry points map to
   durable logical conversations and disposable native harness runtimes.
+- **[Conversation-Discovery-and-Messaging](Conversation-Discovery-and-Messaging)** -
+  proposed shared Claude/Codex catalog, exact conversation addresses, tools,
+  ownership, delivery receipts, and implementation sequence.
 - **[Buzz-Remote-ACP](Buzz-Remote-ACP)** - Buzz-owned session routing with
   Agentbox as remote native-harness compute; transport proof and launch boundary.
 

@@ -346,6 +346,12 @@ requires nor proves #744's cross-harness transcript conversion.
 
 ## Tracked implementation
 
+- [Conversation discovery and messaging](Conversation-Discovery-and-Messaging)
+  and [agent-box #973](https://github.com/defangdevs/agent-box/issues/973) -
+  proposed conversation catalog and shared Claude/Codex discovery, addressing,
+  claims, and messaging tools. This extends the current single-conversation
+  session-name routing path to multiple conversations in either harness's
+  daemon; the managed session remains a lifecycle container.
 - [agent-box #857](https://github.com/defangdevs/agent-box/issues/857) - activate
   an exact cold WhatsApp target before delivery.
 - [agent-box #858](https://github.com/defangdevs/agent-box/issues/858) - park
