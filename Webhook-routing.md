@@ -11,6 +11,26 @@ events: an issue rule can select a triage profile while a CI rule selects a
 debugging profile. The Automations panel offers GitHub event presets and
 custom include/exclude predicates. Other webhook sources use custom rules.
 
+## Session claim coverage
+
+The agent-box CLI translates `--claim` into payload-path predicates, not a
+relationship graph. Bare `--claim 42` covers `pull_request.number = 42` and
+`issue.number = 42`; it does not cover linked issue #41 or linked PR #43.
+`pr:42` covers PR and review payloads but misses discussion comments sent as
+`issue_comment` with `issue.number`. A branch claim covers branch-shaped CI
+and PR payloads; it needs a numbered claim for discussion comments. Numbered
+claims need branch or commit scope for CI.
+
+Coverage hints after successful session subscriptions explain these gaps
+without adding claims or guessing associations from branch names
+([agent-box #981](https://github.com/defangdevs/agent-box/issues/981)).
+
+Following a PR across merge is a separate receiver capability tracked in
+[local-channels #62](https://github.com/defangdevs/local-channels/issues/62).
+The transition must claim the exact merge commit SHA with a bounded lifetime;
+it must never claim the moving default branch. Until that transition exists,
+the agent must explicitly subscribe to the merge SHA for post-merge CI.
+
 ## Overlapping rules
 
 The first accepting entry in subscription order wins, including wildcard
