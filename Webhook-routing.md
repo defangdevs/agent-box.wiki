@@ -20,6 +20,8 @@ relationship graph. Bare `--claim 42` covers `pull_request.number = 42` and
 `issue_comment` with `issue.number`. A branch claim covers branch-shaped CI
 and PR payloads; it needs a numbered claim for discussion comments. Numbered
 claims need branch or commit scope for CI.
+Branch scope misses bare commit-status events; the full current commit SHA
+covers all six CI event shapes for that commit.
 
 Coverage hints after successful session subscriptions explain these gaps
 without adding claims or guessing associations from branch names
