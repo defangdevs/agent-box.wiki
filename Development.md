@@ -130,3 +130,22 @@ in mind rather than treating the scan as coverage validation.
 The scanner action is pinned to an immutable release commit. See the
 [official action](https://github.com/SonarSource/sonarqube-scan-action) for its
 configuration and supported scanners.
+
+## Hook session budget
+
+[PR #980](https://github.com/defangdevs/agent-box/pull/980) changes
+`sessionLimit` into a budget for running or queued event-created hook sessions.
+Manual CLI/UI sessions, sign-in/pairing sessions and operator shells bypass
+that budget, including supervisor recovery after reboot. A hook event must not
+hibernate a user's own conversation to make room for background work.
+
+Capacity counting and the session-list admission states share the policy in
+`modules/src/lib/session-capacity.py`. Recorded `origin: webhook` identifies a
+hook; the `hook-` prefix is the fallback for older entries without provenance.
+An explicit non-webhook origin takes precedence over the prefix.
+
+Only hooks can be hibernated, and the existing transcript, lease, subscription
+and pending-delivery checks must still prove quiescence. Hibernation preserves
+an ephemeral hook's registry entry and exact native conversation mapping.
+Explicit stop clears the hibernation marker and allows ordinary ephemeral
+cleanup. Keep both the initial reaper scan and its locked recheck consistent.
