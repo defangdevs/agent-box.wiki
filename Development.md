@@ -149,3 +149,21 @@ and pending-delivery checks must still prove quiescence. Hibernation preserves
 an ephemeral hook's registry entry and exact native conversation mapping.
 Explicit stop clears the hibernation marker and allows ordinary ephemeral
 cleanup. Keep both the initial reaper scan and its locked recheck consistent.
+
+## Testing unmerged revisions on a native box
+
+The agent sudo exception and settings-page update trigger remain restricted to
+the upstream default branch, as decided in [PR #558](https://github.com/defangdevs/agent-box/pull/558).
+An operator with a root console can separately choose to execute an unmerged
+revision on a disposable test box. This does not call for a broader agent grant.
+
+[PR #990](https://github.com/defangdevs/agent-box/pull/990) proposes a standalone
+`scripts/test-box-update.py` helper for that operator workflow. It resolves the
+candidate to an immutable commit, pins the original runtime closure against GC,
+and retains the original revision until an explicit restore succeeds. The helper
+stays outside the profile it replaces and uses the original pinned updater for
+recovery. Its usage guide is kept in `docs/test-box-updates.md` with the code.
+This native-profile workflow does not provide a NixOS system rollback, undo data
+changes, or automatically revert an unreachable box. Keep an operator recovery
+path available throughout the trial. Automatic rollback/boot recovery remains
+separate work under [#676](https://github.com/defangdevs/agent-box/issues/676).
