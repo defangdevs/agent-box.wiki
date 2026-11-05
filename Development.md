@@ -205,3 +205,27 @@ bytes after partial writes, wait for writable readiness on EAGAIN, and drain
 after each input frame and each independently completed verdict. This bounds
 output buffering and avoids aborting the filter under backpressure. A real
 pipe regression forces backpressure and verifies byte-for-byte output.
+
+## CA distrust across host channels
+
+The flake lock and an EC2 AMI's NixOS channel are independent inputs. A green
+build against the flake's CA package does not prove that a refreshed AMI can
+build the same explicit distrust list. In [PR #1000](https://github.com/defangdevs/agent-box/pull/1000),
+NSS 3.131.1 had already removed three emSign roots, and the strict CA builder
+rejected their now-absent blacklist entries before amazon-init could activate
+the box.
+
+`nix/tls-blacklist.nix` keeps the explicit removal on older bundles and omits
+only roots already removed by the selected NSS version. Both backends use the
+same function, embedded into the standalone module by the assembler. The
+`tls-trust-modern` native check supplies the exact newer certdata to both the
+actual runtime and a NixOS module configuration; both must reject all twelve
+compromised-chain fixtures with a nonempty trust store. Its NixOS fixture uses
+the compatible PEM format so it can also assert root absence, rather than
+confusing auxiliary distrust records with trusted roots.
+
+SSM inline stdout is capped. Put a bounded journal tail ahead of ancillary
+diagnostics; an unbounded derivation list can otherwise consume the response
+before the actual build failure. The deployment workflow's `diagnose_run`
+input reads the active IPv4 E2E instance's journal without creating another
+instance or waiting for the deployment retry to finish.
