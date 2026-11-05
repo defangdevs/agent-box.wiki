@@ -183,5 +183,25 @@ value only when the filter is installed prevents pre-upgrade queue entries
 from supplying it in advance. Preserve `/var/lib/agent-box-email` alongside
 the SMTP spool so accepted messages remain deliverable after restarts.
 Authentication establishes a domain, not permission to execute an email's
-instructions. See [the email guide](https://github.com/defangdevs/agent-box/blob/d27e2a9a97efc582af9941a67b7e45ce12f9c676/docs/email.md)
+instructions. See [the email guide](https://github.com/defangdevs/agent-box/blob/d2c7d116a7bfea510887729be556d3115fdc2cde/docs/email.md)
 for the exact acceptance policy and upgrade behavior.
+
+Every enqueue path needs the filter, including `listen on socket`: OpenSMTPD's
+implicit local listener otherwise bypasses TCP filters. Local sendmail has no
+remote SPF peer and requires aligned DKIM. The persistent marker is readable
+by recipient UIDs and records transport provenance; it is not an authorization
+secret that can replace filtering local submissions.
+
+The filter protocol has different bounds in each direction. Incoming SMTP
+DATA plus framing can exceed 64 KiB, so the Python reader allows 128 KiB.
+OpenSMTPD's processor-response reader itself buffers at most 65536 bytes;
+returning an oversized frame stalls delivery. DATA lines above 64000 bytes
+are therefore drained without echo and rejected at commit. The VM checks
+rejection followed by authenticated transactions on the same connection.
+
+OpenSMTPD also starts the filter with nonblocking stdout. A burst of small
+headers can exhaust pipe capacity even when every frame fits. Keep unwritten
+bytes after partial writes, wait for writable readiness on EAGAIN, and drain
+after each input frame and each independently completed verdict. This bounds
+output buffering and avoids aborting the filter under backpressure. A real
+pipe regression forces backpressure and verifies byte-for-byte output.
