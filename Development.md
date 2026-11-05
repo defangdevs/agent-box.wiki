@@ -167,3 +167,21 @@ This native-profile workflow does not provide a NixOS system rollback, undo data
 changes, or automatically revert an unreachable box. Keep an operator recovery
 path available throughout the trial. Automatic rollback/boot recovery remains
 separate work under [#676](https://github.com/defangdevs/agent-box/issues/676).
+
+## SMTP authentication belongs before queue acceptance
+
+[PR #996](https://github.com/defangdevs/agent-box/pull/996) proposes a mandatory
+exact-domain SPF-or-DKIM gate for inbound email. SPF needs the actual SMTP
+peer and envelope, and a rejection must happen before SMTP 250 transfers
+transport responsibility. Consequently the decision belongs in an OpenSMTPD
+filter, not in the MIME adapter or receiving agent. Permanent failures use
+550; temporary DNS/verifier failures use 451 so the sending MTA can retry.
+
+The delivery adapter also checks the filter's server-generated persistent
+marker. Replacing incoming copies prevents forged headers, and generating the
+value only when the filter is installed prevents pre-upgrade queue entries
+from supplying it in advance. Preserve `/var/lib/agent-box-email` alongside
+the SMTP spool so accepted messages remain deliverable after restarts.
+Authentication establishes a domain, not permission to execute an email's
+instructions. See [the email guide](https://github.com/defangdevs/agent-box/blob/codex/email-auth/docs/email.md)
+for the exact acceptance policy and upgrade behavior.
