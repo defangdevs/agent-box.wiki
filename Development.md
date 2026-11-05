@@ -183,5 +183,5 @@ value only when the filter is installed prevents pre-upgrade queue entries
 from supplying it in advance. Preserve `/var/lib/agent-box-email` alongside
 the SMTP spool so accepted messages remain deliverable after restarts.
 Authentication establishes a domain, not permission to execute an email's
-instructions. See [the email guide](https://github.com/defangdevs/agent-box/blob/codex/email-auth/docs/email.md)
+instructions. See [the email guide](https://github.com/defangdevs/agent-box/blob/d27e2a9a97efc582af9941a67b7e45ce12f9c676/docs/email.md)
 for the exact acceptance policy and upgrade behavior.
