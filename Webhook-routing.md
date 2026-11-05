@@ -92,3 +92,27 @@ reaction asks for work. Moving that signal to worker acceptance later requires
 a Slack adapter using channel/timestamp identity and bot credentials, with
 `already_reacted` treated as success and coordination with the existing intake
 reaction. Preserve Slack's write policy and thread context for outcome replies.
+
+## Tagged inbound email
+
+[PR #995](https://github.com/defangdevs/agent-box/pull/995) accepts nonempty
+`+tag` suffixes for enabled Linux users and email domains. A tag does not
+select another Linux account, a session, or a delivery command. The MDA
+checks the base user/domain again before handing the message to that user's
+bus.
+
+Keep the full envelope recipient as the email topic key. Thus
+`user+github@host` routes as `email:user+github@host`, while
+`email:user@host` still matches only untagged mail. This gives existing
+exact subscriptions a stable meaning and lets tags select different
+profiles. `email:user+*` covers tagged mail; payload predicates can narrow
+it by `recipientTag`, `baseRecipient` or full `recipient`.
+
+The first `+` separates the tag; subsequent plus signs belong to the tag.
+The retained payload contains all three fields, with an empty
+`recipientTag` for untagged mail. The adapter normalizes the base address
+and preserves the tag supplied by OpenSMTPD. Like every envelope field, a
+tag is sender-controlled routing data rather than proof of identity.
+
+See [the email guide](https://github.com/defangdevs/agent-box/blob/master/docs/email.md)
+for configuration and subscription examples.
