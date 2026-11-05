@@ -105,8 +105,8 @@ Keep the full envelope recipient as the email topic key. Thus
 `user+github@host` routes as `email:user+github@host`, while
 `email:user@host` still matches only untagged mail. This gives existing
 exact subscriptions a stable meaning and lets tags select different
-profiles. `email:user+*` covers tagged mail; payload predicates can narrow
-it by `recipientTag`, `baseRecipient` or full `recipient`.
+profiles. Subscribe to each full tagged address; payload predicates may
+also check `recipientTag`, `baseRecipient` or full `recipient`.
 
 The first `+` separates the tag; subsequent plus signs belong to the tag.
 The retained payload contains all three fields, with an empty
