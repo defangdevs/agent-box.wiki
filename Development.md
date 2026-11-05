@@ -83,6 +83,15 @@ respawning it early. The test then kills the pane and checks the real
 supervisor's next command, preserving both rotation hops and all notice cases.
 
 
+On a memory-constrained development host, build the complete discovered
+native-check inventory one check at a time if the aggregate's evaluation
+causes swapping. Avoid overlapping large Nix evaluations. This changes the
+peak memory use, not the required coverage: keep every native check and
+continue through failures before assessing the result. In the email-purpose
+address validation, sequential builds with `GC_FREE_SPACE_DIVISOR=10`
+completed the same aarch64 inventory that was impractical as a concurrent
+aggregate evaluation.
+
 ## SonarQube static analysis
 
 Introduced by [PR #728](https://github.com/defangdevs/agent-box/pull/728);
@@ -229,3 +238,36 @@ diagnostics; an unbounded derivation list can otherwise consume the response
 before the actual build failure. The deployment workflow's `diagnose_run`
 input reads the active IPv4 E2E instance's journal without creating another
 instance or waiting for the deployment retry to finish.
+
+## Runtime email purpose addresses
+
+[PR #1002](https://github.com/defangdevs/agent-box/pull/1002) implements
+explicitly registered purpose addresses in place of unrestricted recipient
+tags. The implementation is awaiting merge.
+Each address has a purpose, worker profile and batching window, managed
+through Settings or `agent-box-email addresses` without rebuilding or
+restarting the mail service. Exact-topic local-webhook watches remain the
+only dispatcher; an idle address does not require a resident worker.
+
+The root configuration still controls eligible Linux users and domains.
+Runtime registry directories under `/var/lib/agent-box-email/addresses/`
+have a root-owned parent and per-user setgid `<user>:smtpd` directories.
+The unprivileged SMTP filter reads only bounded, validated, non-secret
+metadata, while the user's Settings/agent services receive write access
+only to their own registry directory. Do not give the filter access to
+private webhook state or credentials to implement recipient policy.
+
+Registering installs a handler before enabling SMTP acceptance. Updating
+first defers new reception with SMTP 451, so an incomplete handler change
+stays closed without permanently bouncing mail.
+Disabling reception preserves its handler for already accepted mail; the
+MDA does not reapply a later recipient whitelist to its durable queue.
+Unknown addresses fail at RCPT with 550, while unreadable registries defer
+with 451. The existing mandatory exact-domain SPF-or-DKIM gate remains.
+
+Addresses use the bus's case-insensitive identity. Do not allow two
+case variants to install different workers for one topic. Existing
+watches do not imply reception permission after upgrading; every intended
+address, including any untagged address, must be explicitly registered.
+See [the email guide](https://github.com/defangdevs/agent-box/blob/180a917ac2ddffb1931358d2fa95c717ec95caab/docs/email.md)
+for commands and migration behavior.
