@@ -36,6 +36,36 @@ default changes.
   or `modules/src/`, run `nix run .#assemble` and commit the result, or the
   `module-generated-up-to-date` check fails on drift.
 
+## Keeping the local-webhook pin current
+
+`update-webhook-pin.yml` checks local-channels' stable `vX.Y.Z` tags daily
+at 07:23 UTC, with a manual dispatch for immediate checks. This is repository
+maintenance and does not require any deployed box to stay online or run an
+agent. It replaces the optional box-local `webhook-pin-bump` standing watch.
+
+The updater requires a successful latest upstream CI run for the exact tagged
+commit on the default branch, verifies the tag matches the file's version,
+checks the old pin's hash, and refuses version downgrades. It leaves any open
+PR changing `nix/webhook-pin.nix` alone, including a manual bump. Otherwise it
+updates the pin and hash, assembles the module, runs assembler tests, and opens
+a PR with upstream commit subjects and a comparison link. A pin from before an
+upstream squash merge is explicitly flagged as divergent history for review.
+
+The workflow never merges. Reviewers still assess watch/dispatch defaults and
+other deployment assumptions. It uses `GITHUB_TOKEN` without a separate secret;
+GitHub may require **Approve workflows to run** before CI starts on the generated
+PR. The updater's refusal tests are a native flake check (`webhook-pin-update`).
+
+Before cutover, verify the repository setting **Allow GitHub Actions to create
+and approve pull requests** is enabled (Settings -> Actions -> General). The
+`pull-requests: write` workflow permission alone does not enable PR creation.
+
+After verifying a first successful run, a box migrating from the old watch can
+remove its named dispatch entry with `agent-box-webhook unsubscribe
+defangdevs/local-channels --deliver-to subagent --name webhook-pin-bump`.
+Shared upstream webhooks and unrelated standing watches remain useful and should
+be preserved.
+
 ## Validation scheduling and timing (#519)
 
 Implemented in [PR #671](https://github.com/defangdevs/agent-box/pull/671) and
