@@ -13,6 +13,8 @@ writing.
 - **Linux user = trust boundary.** Separate credentials and secrets
   (`tokenDir`, the `~/.config/agent-box/env` file, the settings daemon),
   separate blast radius, separate systemd hardening, separate auth path.
+  (A *profile* can also pick a credential per session, but only as scoping;
+  see "Profiles" below.)
   A user is created with Nix plus a rebuild — deliberately expensive,
   because adding a trust domain should be a declared act.
 - **Session = unit of concurrent work.** One agent, one job. Created at
@@ -58,6 +60,56 @@ supervisor, `find_supervisor_pids` in `modules/src/settings-daemon.py`
 
 So per-session isolation is off the table by construction. Any future
 feature that implies a per-session security boundary is a design error.
+
+## Profiles: harness, model and credentials
+
+A session runs one **profile**, and a profile is more than a harness and a
+model. It also picks the **credential** that harness runs with. A profile
+(`~/.config/agent-box/profiles/<name>.env`) has four reserved keys that become
+harness arguments (`HARNESS`, `MODEL`, `EFFORT`, `SYSTEM_PROMPT`). Every other
+key is environment for the sessions that start with it, and two kinds of key
+select the login:
+
+- **A credential value:** `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` or
+  `OPENAI_API_KEY`, or a service token such as `GH_TOKEN`. This is the PAT or
+  API key case.
+- **A separate login store:** `CLAUDE_CONFIG_DIR` or `CODEX_HOME` points the
+  harness at its own directory, so it reads that directory's stored login (for
+  example Codex's `auth.json`) instead of `~/.claude` or `~/.codex`. This is
+  the credentials-file case. Sign in once with that variable set, and the
+  profile keeps using that login.
+
+The profile's value beats the box-wide `agent-box-session env` value for the
+same key, and a profile that sets none falls back to the user's default login.
+So two profiles on the same harness can run as two different accounts, for
+example a work Claude subscription and a personal API key.
+
+```bash
+agent-box-profile set work     HARNESS=claude CLAUDE_CONFIG_DIR=/home/agent/.claude-work
+agent-box-profile set metered  HARNESS=claude ANTHROPIC_API_KEY=sk-ant-...
+agent-box-profile set review   HARNESS=codex  CODEX_HOME=/home/agent/.codex-review
+agent-box-session add issues --profile work
+```
+
+Two limits, both from the rules above:
+
+- **Profile auth is scoping, not isolation.** A profile and its login store
+  both live in the same user's home, and a sibling session reads another
+  session's environment from `/proc/<pid>/environ`. A token in a profile is a
+  token every session of that user can read. Use a profile to say *which
+  account a session spends* (billing, rate limits, which identity shows in the
+  logs). It does not keep one session away from another account's secrets. If
+  that matters, the credential set needs its own **user**.
+- **A change applies to the next session.** A harness reads its login once at
+  start. A running session keeps the credential it started with, and editing
+  the profile changes only what starts next. The Connections card's re-login
+  restarts only the sessions that use the stored login, and it leaves alone any
+  session whose profile or env store sets its own key or login directory,
+  because a restart would not change that credential.
+
+Webhook watches pick their worker, and so their credential, the same way:
+`agent-box-webhook subscribe ... --profile NAME` (or the box-wide
+`AGENT_BOX_HOOK_PROFILE`).
 
 ## Per-session features are scoping, not isolation
 

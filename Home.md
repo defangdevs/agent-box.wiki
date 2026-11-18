@@ -9,7 +9,8 @@ live in `AGENTS.md` at the repo root.
 How the pieces are meant to be used:
 
 - **[Users-vs-Sessions](Users-vs-Sessions)** — when to add a Linux user and
-  when to add a session, and why a session is not a security boundary.
+  when to add a session, why a session is not a security boundary, and what a
+  profile (harness, model and credentials) does and does not isolate.
 - **[Conversation-Routing](Conversation-Routing)** - how entry points map to
   durable logical conversations and disposable native harness runtimes.
 - **[Conversation-Discovery-and-Messaging](Conversation-Discovery-and-Messaging)** -
