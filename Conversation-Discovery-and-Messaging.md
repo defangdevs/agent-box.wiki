@@ -234,8 +234,8 @@ means safe to terminate.
 
 | Adapter | Discovery | Messaging and remaining proof |
 | --- | --- | --- |
-| Ordinary Claude | Verified native start/resume context and current session binding | Existing native channel path; prove exact conversation registration and acknowledgement |
-| Claude daemon children | Per-child registration and reconciliation; capability-test any native enumeration API | Per-child channel/native delivery; verify it in daemon-created children before advertising support |
+| Ordinary Claude | `~/.claude/sessions/<pid>.json`, live pid with matching `procStart`; self from `CLAUDE_PID`/`CLAUDE_CODE_SESSION_ID` | `SendMessage to="uds:<messagingSocketPath>"` (own tool, or local-webhook's `claude_send` relay); `submitted` only, see the hold limit below |
+| Claude daemon children | The same per-child session records (shared daemon pane is container metadata only); reconcile per child | The same exact `uds:` route, observed reaching one child; hold/expiry notices and processing evidence remain open ([#975](https://github.com/defangdevs/agent-box/issues/975)) |
 | Ordinary Codex | Verified native thread/state-root binding | Native queued path where supported; report unavailable otherwise |
 | Codex daemon children | Enumerate loaded threads, inspect metadata, follow pagination | Exact native queue target with correct state root and daemon; prove acceptance/failure behavior |
 
@@ -250,10 +250,21 @@ today's schema, a UUID format, or a queue option exists on every box.
 
 [Claude's Remote Control documentation](https://code.claude.com/docs/en/remote-control)
 describes a server hosting multiple conversations. That does not establish a
-local machine API for enumerating and messaging them. The Claude adapter needs
-its own bounded capability spike: confirm child hook context, channel setup,
-unregistered-child discovery, and safe native messaging. Until proven, expose
-partial coverage and unverified capabilities. Shell and unsupported harnesses
+local machine API for enumerating and messaging them. Observed on claude-code
+2.1.325/2.1.329 ([#975](https://github.com/defangdevs/agent-box/issues/975)): each child writes its own
+`~/.claude/sessions/<pid>.json` with a distinct native ID and messaging socket,
+and an exact `uds:` SendMessage reaches it. A socket file without a live record
+proves nothing; stale sockets remain after exit. Native `ListAgents` and
+SendMessage name lookup are not discovery or routing sources: they omit Codex
+and fail for tmux names, titles, and long session lists.
+
+A SendMessage `success` is queue submission. The recipient can hold a message
+(usually a permission-mode difference) and let it expire after about five
+minutes; only the still-running sender receives the held/expired notice. A
+one-shot relay cannot report it, so its receipt stays `submitted` with that
+limitation until the adapter captures those notices. Remaining spike work:
+permission-mode pairs, notice capture, busy and restarted children. Until
+proven, expose partial coverage and unverified capabilities. Shell and unsupported harnesses
 remain visible containers without invented conversational routes.
 
 ## Migration and implementation sequence
