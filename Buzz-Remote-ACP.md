@@ -91,7 +91,7 @@ Full report and sanitized executable evidence are linked from #300.
 ## Wrap-up (2026-12-16): spike closed, not shipped
 
 The Buzz spike is finished. What remains in the repo is `agent-box-acp` and
-[the ACP topic guide](https://github.com/defangdevs/agent-box/blob/master/modules/agent-box-guides/topics/acp.md)
+[the ACP topic guide](https://github.com/defangdevs/agent-box/blob/master/modules/src/guide-topics/acp.md)
 as merged in #871. Learnings that were not yet written down:
 
 - **Replies need Buzz's local MCP helper.** Buzz 0.5.28 injects a machine-local
