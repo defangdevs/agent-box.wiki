@@ -87,3 +87,28 @@ selection policy. These are explicit launch concerns, not permission to add a
 second routing or durable session authority.
 
 Full report and sanitized executable evidence are linked from #300.
+
+## Wrap-up (2026-12-16): spike closed, not shipped
+
+The Buzz spike is finished. What remains in the repo is `agent-box-acp` and
+[the ACP topic guide](https://github.com/defangdevs/agent-box/blob/master/modules/agent-box-guides/topics/acp.md)
+as merged in #871. Learnings that were not yet written down:
+
+- **Replies need Buzz's local MCP helper.** Buzz 0.5.28 injects a machine-local
+  `buzz-dev-mcp` command. It owns the `buzz messages send` path that signs and
+  publishes the model's reply. A macOS path cannot run on Linux, and dropping the
+  helper gives sessions whose answers never return to Buzz. `--allow-mcp` works
+  but trusts every requested MCP path.
+- **Fix attempted (#879, reverted by #889, redone as draft #892):** build
+  `buzz-dev-mcp` from the pinned v0.5.28 source and map only that one command to a
+  validated absolute executable on the box; keep all other MCP servers refused.
+  Focused tests and the native checks passed. The live check (a Buzz message
+  reaches remote Codex and its signed reply returns) was **never run**, so the
+  change was not merged.
+- **ARM boxes cannot use Buzz's Linux release package** (x86-only), so the helper
+  must be built from source on aarch64.
+- **Process lesson:** a PR marked draft "until the live test passes" was merged
+  early (#879) and had to be reverted (#889). Keep the merge gate in the PR body
+  and do not mark such PRs ready before the live test.
+- **Status:** the live Buzz round trip is the open question. Revisit #878/#892
+  only if someone wants to run Buzz against a box again.
